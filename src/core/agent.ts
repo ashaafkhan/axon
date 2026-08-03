@@ -1,6 +1,7 @@
 import { ModelProvider } from '../providers/index.js';
 import { Tool } from './tools.js';
 import { InputGuardrail, OutputGuardrail } from './guardrails.js';
+import { z } from 'zod';
 
 export class AgentBuilder {
     public instructionsText: string | undefined;
@@ -9,6 +10,8 @@ export class AgentBuilder {
     public agentTools: Tool[] = [];
     public inGuardrails: InputGuardrail[] = [];
     public outGuardrails: OutputGuardrail[] = [];
+    public outSchema: z.ZodType<any> | undefined;
+    public childAgents: Agent[] = [];
 
     constructor() {}
 
@@ -42,6 +45,16 @@ export class AgentBuilder {
         return this;
     }
 
+    public outputSchema(schema: z.ZodType<any>) {
+        this.outSchema = schema;
+        return this;
+    }
+
+    public handoffs(agents: Agent[]) {
+        this.childAgents = agents;
+        return this;
+    }
+
     public build() {
         if (!this.modelProvider) {
             throw new Error("Model provider is required to build an Agent.");
@@ -57,6 +70,8 @@ export class Agent {
     public tools: Map<string, Tool>;
     public inputGuardrails: InputGuardrail[];
     public outputGuardrails: OutputGuardrail[];
+    public outputSchema?: z.ZodType<any>;
+    public handoffs: Map<string, Agent>;
 
     constructor(builder: AgentBuilder) { 
         this.instructions = builder.instructionsText ?? '';
@@ -69,6 +84,12 @@ export class Agent {
         }
         this.inputGuardrails = builder.inGuardrails;
         this.outputGuardrails = builder.outGuardrails;
+        this.outputSchema = builder.outSchema;
+        
+        this.handoffs = new Map();
+        for (const agent of builder.childAgents) {
+            this.handoffs.set(agent.name, agent);
+        }
     }
 
     static builder() {

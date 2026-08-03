@@ -6,6 +6,7 @@ export interface IMessage {
 export interface RunResult<T = any> {
     success: boolean;
     output?: T;
+    data?: any;
     error?: Error;
     reason?: 'success' | 'max_turns' | 'timeout' | 'max_tokens' | 'error';
 }

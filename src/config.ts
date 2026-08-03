@@ -1,15 +1,25 @@
-import { Tool } from './core/tools.js';
+import { Agent } from './core/agent.js';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 
-export const buildHarnessPrompt = (tools: Map<string, Tool>) => {
+export const buildHarnessPrompt = (agent: Agent) => {
     let toolsString = "Available Tools:\n";
-    if (tools.size === 0) {
+    if (agent.tools.size === 0 && agent.handoffs.size === 0) {
         toolsString += "- None\n";
     } else {
-        for (const [name, tool] of tools.entries()) {
+        for (const [name, tool] of agent.tools.entries()) {
             const schemaStr = JSON.stringify(zodToJsonSchema(tool.inputSchema), null, 2);
             toolsString += `- "${name}": ${tool.description}\n  Schema: ${schemaStr}\n`;
         }
+        if (agent.handoffs.size > 0) {
+            const agentNames = Array.from(agent.handoffs.keys());
+            toolsString += `- "transfer_to_agent": Transfers execution to another specialized agent.\n  Schema: { "type": "object", "properties": { "agentName": { "type": "string", "enum": ${JSON.stringify(agentNames)} }, "reason": { "type": "string" } }, "required": ["agentName"] }\n`;
+        }
+    }
+
+    let outputInstructions = `{"step": "INITIAL" | "THINK" | "TOOL_REQUEST" | "ANALYSE" | "OUTPUT", "text": "<The Actual Text>", "functionName": "<NAME OF FUNCTION>", "input": <INPUT_OBJECT_MATCHING_SCHEMA>}`;
+    if (agent.outputSchema) {
+        const outSchemaStr = JSON.stringify(zodToJsonSchema(agent.outputSchema as any), null, 2);
+        outputInstructions = `{"step": "INITIAL" | "THINK" | "TOOL_REQUEST" | "ANALYSE" | "OUTPUT", "text": "<The Actual Text>", "functionName": "<NAME OF FUNCTION>", "input": <INPUT_OBJECT_MATCHING_SCHEMA>, "data": <MUST MATCH SCHEMA: ${outSchemaStr}>}`;
     }
 
     return `
@@ -37,7 +47,7 @@ Rules:
 - Never emit multiple JSON objects.
 
 Output Format:
-{"step": "INITIAL" | "THINK" | "TOOL_REQUEST" | "ANALYSE" | "OUTPUT", "text": "<The Actual Text>", "functionName": "<NAME OF FUNCTION>", "input": <INPUT_OBJECT_MATCHING_SCHEMA>}
+${outputInstructions}
 
 Example:
 - "USER": What is 2 + 2 - 5 * 10 / 3?

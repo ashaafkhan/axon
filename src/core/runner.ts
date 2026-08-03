@@ -28,7 +28,7 @@ export class Runner {
             sessionId: options?.sessionId,
             sessionStore: options?.sessionStore,
         };
-        const prompt = buildHarnessPrompt(this.agent.tools);
+        const prompt = buildHarnessPrompt(this.agent);
         this.systemPrompt = prompt + `\n\nAgent Instructions:\n${this.agent.instructions}`;
         this.messageHistory = [];
     }
@@ -114,6 +114,22 @@ export class Runner {
 
                     if (step.step === 'OUTPUT') {
                         let finalOutput = step.text || '';
+                        let outputData = step.data;
+
+                        // Structured Output Validation
+                        if (this.agent.outputSchema) {
+                            const dataValidation = this.agent.outputSchema.safeParse(outputData);
+                            if (!dataValidation.success) {
+                                this.messageHistory.push({
+                                    role: 'user',
+                                    content: `The 'data' field does not match the required schema: ${dataValidation.error.message}. Please correct it and output again.`
+                                });
+                                turns++;
+                                continue; // force the model to rethink
+                            }
+                            outputData = dataValidation.data; // cleaned/typed data
+                        }
+
                         // Output Guardrails
                         for (const guardrail of this.agent.outputGuardrails) {
                             const result = await guardrail(finalOutput);
@@ -124,11 +140,51 @@ export class Runner {
                                 finalOutput = result.modifiedContent;
                             }
                         }
-                        return { success: true, output: finalOutput, reason: 'success' };
+                        return { success: true, output: finalOutput, data: outputData, reason: 'success' };
                     }
 
                     if (step.step === 'TOOL_REQUEST') {
                         const toolName = step.functionName;
+                        
+                        // Agent Handoff Handler
+                        if (toolName === 'transfer_to_agent' && this.agent.handoffs.size > 0) {
+                            const targetAgentName = step.input?.agentName;
+                            if (targetAgentName && this.agent.handoffs.has(targetAgentName)) {
+                                console.log(`🔄 [${this.agent.name}] Transferring control to: ${targetAgentName}`);
+                                
+                                // Swap Active Agent
+                                this.agent = this.agent.handoffs.get(targetAgentName)!;
+                                
+                                // Update System Prompt
+                                const prompt = buildHarnessPrompt(this.agent);
+                                this.systemPrompt = prompt + `\n\nAgent Instructions:\n${this.agent.instructions}`;
+                                
+                                if (this.messageHistory.length > 0 && this.messageHistory[0].role === 'system') {
+                                    this.messageHistory[0].content = this.systemPrompt;
+                                }
+                                
+                                this.messageHistory.push({
+                                    role: 'developer',
+                                    content: JSON.stringify({
+                                        step: 'TOOL_OUTPUT',
+                                        output: `Successfully transferred control to ${targetAgentName}. You are now ${targetAgentName}. Please proceed.`
+                                    })
+                                });
+                                turns++;
+                                continue;
+                            } else {
+                                this.messageHistory.push({
+                                    role: 'user',
+                                    content: JSON.stringify({
+                                        step: 'TOOL_OUTPUT',
+                                        error: `Agent '${targetAgentName}' not found or not registered for handoff.`
+                                    })
+                                });
+                                turns++;
+                                continue;
+                            }
+                        }
+
                         if (!toolName || !this.agent.tools.has(toolName)) {
                             this.messageHistory.push({
                                 role: 'user',
