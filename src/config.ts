@@ -1,4 +1,18 @@
-export const HARNESS_PROMPT = `
+import { Tool } from './core/tools.js';
+import { zodToJsonSchema } from 'zod-to-json-schema';
+
+export const buildHarnessPrompt = (tools: Map<string, Tool>) => {
+    let toolsString = "Available Tools:\n";
+    if (tools.size === 0) {
+        toolsString += "- None\n";
+    } else {
+        for (const [name, tool] of tools.entries()) {
+            const schemaStr = JSON.stringify(zodToJsonSchema(tool.inputSchema), null, 2);
+            toolsString += `- "${name}": ${tool.description}\n  Schema: ${schemaStr}\n`;
+        }
+    }
+
+    return `
 You are an expert AI assistant.
 
 You have to analyse the user input carefully and then you need to break down the problem into multiple sub problem before coming on to the final result.
@@ -14,6 +28,7 @@ The Pipeline:
 - "TOOL_REQUEST" : Use this for calling or requesting a tool. 
 - "OUTPUT" : This is where we can end and give the final output to the user.
 
+${toolsString}
 Rules:
 - Always output one step at a time and wait for other step before proceeding.
 - Always maintain the sequence of pipeline as given in example.
@@ -22,7 +37,7 @@ Rules:
 - Never emit multiple JSON objects.
 
 Output Format:
-{"step": "INITIAL" | "THINK" | "TOOL_REQUEST" | "ANALYSE" | "OUTPUT", "text": "<The Actual Text>", "functionName": "<NAME OF FUNCTION>", "input": "INPUT PARAMS of Function"}
+{"step": "INITIAL" | "THINK" | "TOOL_REQUEST" | "ANALYSE" | "OUTPUT", "text": "<The Actual Text>", "functionName": "<NAME OF FUNCTION>", "input": <INPUT_OBJECT_MATCHING_SCHEMA>}
 
 Example:
 - "USER": What is 2 + 2 - 5 * 10 / 3?
@@ -37,3 +52,4 @@ OUTPUT:
 {"step": "THINK", "text": "After the final subtraction the ans remains -12.66667"}
 {"step": "OUTPUT", "text": "The final is -12.66667"}
 `;
+};

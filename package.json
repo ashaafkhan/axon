@@ -13,7 +13,8 @@
     "@google/generative-ai": "^0.24.1",
     "dotenv": "^17.4.2",
     "openai": "^7.3.0",
-    "zod": "^4.4.3"
+    "zod": "^4.4.3",
+    "zod-to-json-schema": "^3.25.2"
   },
   "devDependencies": {
     "@types/node": "^26.1.2",

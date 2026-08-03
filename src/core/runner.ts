@@ -1,7 +1,7 @@
 import { Agent } from './agent.js';
 import { IMessage, RunResult, AgentRunError } from './types.js';
 import { StepSchema } from './schema.js';
-import { HARNESS_PROMPT } from '../config.js';
+import { buildHarnessPrompt } from '../config.js';
 
 export interface RunnerOptions {
     maxTurns?: number;
@@ -19,8 +19,9 @@ export class Runner {
             maxTurns: options?.maxTurns || 30,
             timeoutMs: options?.timeoutMs || 60000,
         };
+        const prompt = buildHarnessPrompt(this.agent.tools);
         this.messageHistory = [
-            { role: 'system', content: HARNESS_PROMPT + `\n\nAgent Instructions:\n${this.agent.instructions}` }
+            { role: 'system', content: prompt + `\n\nAgent Instructions:\n${this.agent.instructions}` }
         ];
     }
 
@@ -76,18 +77,44 @@ export class Runner {
                 }
 
                 if (step.step === 'TOOL_REQUEST') {
-                    // tools implementation will be in stage 1. 
-                    // for now, we just mock the failure or success
-                    console.log(`🛠️ [${this.agent.name}] Requested Tool: ${step.functionName} with input:`, step.input);
-                    
-                    // Since tools are not fully implemented yet, we return a generic message to keep the loop going.
-                    this.messageHistory.push({
-                        role: 'developer',
-                        content: JSON.stringify({
-                            step: 'TOOL_OUTPUT',
-                            output: `Mock response for tool ${step.functionName}. Tool execution will be fully implemented in Stage 1.`
-                        })
-                    });
+                    const toolName = step.functionName;
+                    if (!toolName || !this.agent.tools.has(toolName)) {
+                        this.messageHistory.push({
+                            role: 'user',
+                            content: JSON.stringify({
+                                step: 'TOOL_OUTPUT',
+                                error: `Tool '${toolName}' not found.`
+                            })
+                        });
+                    } else {
+                        const tool = this.agent.tools.get(toolName)!;
+                        console.log(`🛠️ [${this.agent.name}] Running tool: ${toolName} with input:`, step.input);
+                        
+                        if (tool.requiresApproval) {
+                            console.log(`⚠️ [${this.agent.name}] Tool ${toolName} requires approval. (Stage 2 Guardrail pending, proceeding anyway for now)`);
+                        }
+
+                        const result = await tool.run(step.input);
+                        
+                        if (result.success) {
+                            this.messageHistory.push({
+                                role: 'developer', // treating developer as the tool result injector
+                                content: JSON.stringify({
+                                    step: 'TOOL_OUTPUT',
+                                    output: result.data
+                                })
+                            });
+                        } else {
+                            this.messageHistory.push({
+                                role: 'developer',
+                                content: JSON.stringify({
+                                    step: 'TOOL_OUTPUT',
+                                    error: result.error.message,
+                                    details: (result.error as any).details
+                                })
+                            });
+                        }
+                    }
                 }
                 
                 turns++;

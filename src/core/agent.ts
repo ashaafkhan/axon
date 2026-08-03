@@ -1,9 +1,11 @@
 import { ModelProvider } from '../providers/index.js';
+import { Tool } from './tools.js';
 
 export class AgentBuilder {
     public instructionsText: string | undefined;
     public modelProvider: ModelProvider | undefined;
     public agentName: string | undefined;
+    public agentTools: Tool[] = [];
 
     constructor() {}
 
@@ -22,6 +24,11 @@ export class AgentBuilder {
         return this;
     }
 
+    public tools(tools: Tool[]) {
+        this.agentTools = tools;
+        return this;
+    }
+
     public build() {
         if (!this.modelProvider) {
             throw new Error("Model provider is required to build an Agent.");
@@ -34,11 +41,17 @@ export class Agent {
     public instructions: string;
     public modelProvider: ModelProvider;
     public name: string;
+    public tools: Map<string, Tool>;
 
     constructor(builder: AgentBuilder) { 
         this.instructions = builder.instructionsText ?? '';
         this.modelProvider = builder.modelProvider!;
         this.name = builder.agentName ?? 'Agent';
+        
+        this.tools = new Map();
+        for (const tool of builder.agentTools) {
+            this.tools.set(tool.name, tool);
+        }
     }
 
     static builder() {
