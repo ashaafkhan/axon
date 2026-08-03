@@ -5,7 +5,7 @@ async function main() {
     const memoryAgent = Agent.builder()
         .name("MemoryAgent")
         .instructions("You are a helpful assistant with a great memory.")
-        .model(groq("llama3-8b-8192"))
+        .model(groq("llama-3.1-8b-instant"))
         .build();
 
     const fileSession = new FileSession('./my-sessions');

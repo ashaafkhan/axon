@@ -36,7 +36,7 @@ const playgroundAgent = Agent.builder()
     .name("PlaygroundAgent")
     .instructions("You are a helpful assistant with tools to check weather and calculate math.")
     .tools([weatherTool, calculatorTool])
-    .model(groq("llama3-8b-8192"))
+    .model(groq("llama-3.1-8b-instant"))
     .build();
 
 // Store active SSE connections
@@ -78,7 +78,16 @@ app.post('/api/chat', async (req, res) => {
     emitter.on('tool:result', (name, result, success) => clientRes.write(`data: ${JSON.stringify({ type: 'tool:result', name, result, success })}\n\n`));
     emitter.on('handoff', (from, to) => clientRes.write(`data: ${JSON.stringify({ type: 'handoff', from, to })}\n\n`));
     emitter.on('guardrail:blocked', (reason) => clientRes.write(`data: ${JSON.stringify({ type: 'guardrail:blocked', reason })}\n\n`));
-    emitter.on('run:end', (result) => clientRes.write(`data: ${JSON.stringify({ type: 'run:end', result })}\n\n`));
+    emitter.on('run:end', (result) => {
+        const payload = { 
+            type: 'run:end', 
+            result: { 
+                ...result, 
+                error: result.error ? { message: result.error.message } : undefined 
+            } 
+        };
+        clientRes.write(`data: ${JSON.stringify(payload)}\n\n`);
+    });
 
     res.json({ success: true, message: "Run started" });
 

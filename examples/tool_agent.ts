@@ -7,7 +7,7 @@ async function main() {
     const weatherAgent = Agent.builder()
         .name("WeatherAgent")
         .instructions("You are a helpful assistant. Use tools if necessary to fetch real-world data or execute commands.")
-        .model(groq("llama3-8b-8192")) // Using a free groq model
+        .model(groq("llama-3.1-8b-instant")) // Using a free groq model
         .tools([fetchWeatherInfo, execCli])
         .build();
 

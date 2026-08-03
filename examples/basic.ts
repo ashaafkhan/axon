@@ -6,7 +6,7 @@ async function main() {
     const mathAgent = Agent.builder()
         .name("MathAgent")
         .instructions("You are an expert math agent. Break down the math problems.")
-        .model(groq("llama3-8b-8192")) // Using a free groq model
+        .model(groq("llama-3.1-8b-instant")) // Using a free groq model
         .build();
 
     console.log("Runner initialized.");

@@ -13,7 +13,7 @@ async function main() {
     const extractionAgent = Agent.builder()
         .name("ExtractionAgent")
         .instructions("Extract the user's profile information from the text.")
-        .model(groq("llama3-8b-8192"))
+        .model(groq("llama-3.1-8b-instant"))
         .outputSchema(UserProfileSchema)
         .build();
 

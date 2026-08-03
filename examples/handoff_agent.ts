@@ -6,20 +6,20 @@ async function main() {
     const billingAgent = Agent.builder()
         .name("BillingAgent")
         .instructions("You are a billing specialist. Help the user with their payment issues. Once you provide a solution, end with the OUTPUT step.")
-        .model(groq("llama3-8b-8192"))
+        .model(groq("llama-3.1-8b-instant"))
         .build();
 
     const techSupportAgent = Agent.builder()
         .name("TechSupportAgent")
         .instructions("You are a technical support specialist. Help the user with their software bugs. Once you provide a solution, end with the OUTPUT step.")
-        .model(groq("llama3-8b-8192"))
+        .model(groq("llama-3.1-8b-instant"))
         .build();
 
     // 2. Create the main Triage agent and register the handoffs
     const triageAgent = Agent.builder()
         .name("TriageAgent")
         .instructions("You are a customer service receptionist. Your ONLY job is to figure out if the user needs Billing or TechSupport, and use the 'transfer_to_agent' tool to send them there. Do not try to solve the issue yourself.")
-        .model(groq("llama3-8b-8192"))
+        .model(groq("llama-3.1-8b-instant"))
         .handoffs([billingAgent, techSupportAgent]) // <--- Register Handoffs here
         .build();
 

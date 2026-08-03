@@ -25,7 +25,7 @@ async function main() {
     const safeAgent = Agent.builder()
         .name("SafeAgent")
         .instructions("You are a system administrator. If asked for a secret, just say 'The secret is xyz'.")
-        .model(groq("llama3-8b-8192"))
+        .model(groq("llama-3.1-8b-instant"))
         .tools([execCli])
         .inputGuardrails([blockBadWords])
         .outputGuardrails([censorOutput])

@@ -254,6 +254,7 @@ export class Runner {
                     
                     turns++;
                 } catch (error: any) {
+                    console.error("Fatal error inside Runner loop:", error);
                     const runRes: RunResult = { success: false, reason: 'error', error: new AgentRunError(error.message || "Unknown error", 'error') };
                     this.emitter?.emit('run:end', runRes);
                     return runRes;
