@@ -2,10 +2,12 @@ import { Agent } from './agent.js';
 import { IMessage, RunResult, AgentRunError } from './types.js';
 import { StepSchema } from './schema.js';
 import { buildHarnessPrompt } from '../config.js';
+import { GuardrailViolation } from './guardrails.js';
 
 export interface RunnerOptions {
     maxTurns?: number;
     timeoutMs?: number;
+    onApprovalRequired?: (toolName: string, input: any) => Promise<boolean>;
 }
 
 export class Runner {
@@ -18,6 +20,7 @@ export class Runner {
         this.options = {
             maxTurns: options?.maxTurns || 30,
             timeoutMs: options?.timeoutMs || 60000,
+            onApprovalRequired: options?.onApprovalRequired,
         };
         const prompt = buildHarnessPrompt(this.agent.tools);
         this.messageHistory = [
@@ -26,7 +29,19 @@ export class Runner {
     }
 
     public async run(query: string): Promise<RunResult> {
-        this.messageHistory.push({ role: 'user', content: query });
+        let currentQuery = query;
+        // Input Guardrails
+        for (const guardrail of this.agent.inputGuardrails) {
+            const result = await guardrail(currentQuery);
+            if (!result.pass) {
+                return { success: false, reason: 'error', error: new GuardrailViolation(`Input rejected: ${result.reason || 'No reason provided'}`, result.reason) };
+            }
+            if (result.modifiedContent) {
+                currentQuery = result.modifiedContent;
+            }
+        }
+
+        this.messageHistory.push({ role: 'user', content: currentQuery });
         
         let turns = 0;
         const startTime = Date.now();
@@ -48,7 +63,6 @@ export class Runner {
                 try {
                     parsedResult = JSON.parse(rawResponse);
                 } catch (e) {
-                    // Re-prompt the model if JSON is malformed
                     this.messageHistory.push({ 
                         role: 'user', 
                         content: 'Your last response was not valid JSON. Please reply with valid JSON matching the schema.' 
@@ -73,7 +87,18 @@ export class Runner {
                 console.log(`🤖 [${this.agent.name}] (${step.step}): ${step.text || ''}`);
 
                 if (step.step === 'OUTPUT') {
-                    return { success: true, output: step.text, reason: 'success' };
+                    let finalOutput = step.text || '';
+                    // Output Guardrails
+                    for (const guardrail of this.agent.outputGuardrails) {
+                        const result = await guardrail(finalOutput);
+                        if (!result.pass) {
+                            return { success: false, reason: 'error', error: new GuardrailViolation(`Output rejected: ${result.reason || 'No reason provided'}`, result.reason) };
+                        }
+                        if (result.modifiedContent) {
+                            finalOutput = result.modifiedContent;
+                        }
+                    }
+                    return { success: true, output: finalOutput, reason: 'success' };
                 }
 
                 if (step.step === 'TOOL_REQUEST') {
@@ -91,14 +116,20 @@ export class Runner {
                         console.log(`🛠️ [${this.agent.name}] Running tool: ${toolName} with input:`, step.input);
                         
                         if (tool.requiresApproval) {
-                            console.log(`⚠️ [${this.agent.name}] Tool ${toolName} requires approval. (Stage 2 Guardrail pending, proceeding anyway for now)`);
+                            if (!this.options.onApprovalRequired) {
+                                return { success: false, reason: 'error', error: new GuardrailViolation(`Tool ${toolName} requires approval but no onApprovalRequired handler was provided.`, 'Approval required') };
+                            }
+                            const approved = await this.options.onApprovalRequired(toolName, step.input);
+                            if (!approved) {
+                                return { success: false, reason: 'error', error: new GuardrailViolation(`Tool ${toolName} execution was denied by the user.`, 'Approval denied') };
+                            }
                         }
 
                         const result = await tool.run(step.input);
                         
                         if (result.success) {
                             this.messageHistory.push({
-                                role: 'developer', // treating developer as the tool result injector
+                                role: 'developer', 
                                 content: JSON.stringify({
                                     step: 'TOOL_OUTPUT',
                                     output: result.data
