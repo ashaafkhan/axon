@@ -36,7 +36,6 @@ Axon comes with a built-in "Playground" showcasing a stunning **Brutalism** aest
 13. [Customizing the Model Provider](#-customizing-the-model-provider)
 14. [Troubleshooting & FAQ](#-troubleshooting--faq)
 15. [Future Roadmap](#-future-roadmap)
-16. [License](#-license)
 
 ---
 
