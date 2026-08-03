@@ -11,12 +11,15 @@
   "description": "",
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
+    "better-sqlite3": "^13.0.2",
     "dotenv": "^17.4.2",
     "openai": "^7.3.0",
+    "redis": "^6.2.0",
     "zod": "^4.4.3",
     "zod-to-json-schema": "^3.25.2"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.1.2",
     "ts-node": "^10.9.2",
     "typescript": "^7.0.2"
