@@ -4,6 +4,7 @@ export { IMessage, RunResult, AgentRunError } from './core/types.js';
 export { Tool, ToolConfig, ToolError, Result } from './core/tools.js';
 export { GuardrailResult, InputGuardrail, OutputGuardrail, GuardrailViolation } from './core/guardrails.js';
 export { SessionStore } from './core/session.js';
+export { AxonEmitter } from './core/events.js';
 export { InMemorySession } from './sessions/InMemorySession.js';
 export { FileSession } from './sessions/FileSession.js';
 export { SQLiteSession } from './sessions/SQLiteSession.js';

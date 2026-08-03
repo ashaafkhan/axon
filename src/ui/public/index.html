@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Axon Playground</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="brutal-header">
+        <h1>[ AXON ] PLAYGROUND</h1>
+        <p>RAW. AGENTIC. EXECUTION.</p>
+    </header>
+
+    <main class="brutal-container">
+        <!-- Chat Panel -->
+        <section class="brutal-panel chat-panel">
+            <div class="panel-header">
+                <h2>USER_TERMINAL</h2>
+            </div>
+            <div class="chat-history" id="chat-history">
+                <!-- Messages go here -->
+            </div>
+            <form class="chat-form" id="chat-form">
+                <input type="text" id="query-input" placeholder="ENTER COMMAND..." autocomplete="off" required>
+                <button type="submit">EXECUTE</button>
+            </form>
+        </section>
+
+        <!-- Agent Pipeline Panel -->
+        <section class="brutal-panel pipeline-panel">
+            <div class="panel-header">
+                <h2>AGENT_PIPELINE</h2>
+            </div>
+            <div class="pipeline-view" id="pipeline-view">
+                <div class="empty-state">AWAITING INPUT...</div>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
